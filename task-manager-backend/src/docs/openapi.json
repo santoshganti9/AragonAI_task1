@@ -1,0 +1,337 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Task Manager API",
+    "version": "0.1.0"
+  },
+  "components": {
+    "parameters": {
+      "UserIdHeader": {
+        "in": "header",
+        "name": "x-user-id",
+        "schema": { "type": "string" },
+        "required": true,
+        "description": "Temporary user id header for auth"
+      },
+      "BoardIdParam": {
+        "in": "path",
+        "name": "id",
+        "schema": { "type": "string" },
+        "required": true
+      },
+      "ColumnIdParam": {
+        "in": "path",
+        "name": "id",
+        "schema": { "type": "string" },
+        "required": true
+      },
+      "TaskIdParam": {
+        "in": "path",
+        "name": "id",
+        "schema": { "type": "string" },
+        "required": true
+      },
+      "StatusQuery": {
+        "in": "query",
+        "name": "status",
+        "schema": { "type": "string" },
+        "required": false,
+        "description": "Filter tasks by status (column name)"
+      }
+    },
+    "schemas": {
+      "Column": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "order": { "type": "integer" },
+          "boardId": { "type": "string" },
+          "createdAt": { "type": "string", "format": "date-time" },
+          "updatedAt": { "type": "string", "format": "date-time" }
+        }
+      },
+      "Board": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "createdAt": { "type": "string", "format": "date-time" },
+          "updatedAt": { "type": "string", "format": "date-time" },
+          "columns": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": { "type": "string" },
+                "name": { "type": "string" }
+              }
+            }
+          }
+        }
+      },
+      "Priority": {
+        "type": "string",
+        "enum": ["low", "medium", "high", "urgent"]
+      },
+      "Task": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "boardId": { "type": "string" },
+          "columnId": { "type": "string" },
+          "title": { "type": "string" },
+          "content": { "type": "string", "nullable": true },
+          "status": { "type": "string", "nullable": true },
+          "priority": { "$ref": "#/components/schemas/Priority" },
+          "createdAt": { "type": "string", "format": "date-time" },
+          "updatedAt": { "type": "string", "format": "date-time" }
+        }
+      }
+    }
+  },
+  "paths": {
+    "/health": {
+      "get": {
+        "summary": "Health check",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": { "status": { "type": "string" } }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+
+    "/api/boards": {
+      "get": {
+        "summary": "List boards for user",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Boards",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "boards": { "type": "array", "items": { "$ref": "#/components/schemas/Board" } }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Create board",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": { "type": "string" },
+                  "columns": { "type": "array", "items": { "type": "string" } }
+                },
+                "required": ["name"]
+              }
+            }
+          }
+        },
+        "responses": { "201": { "description": "Created", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Board" } } } } }
+      }
+    },
+
+    "/api/boards/{id}": {
+      "put": {
+        "summary": "Update board",
+        "parameters": [ { "$ref": "#/components/parameters/BoardIdParam" } ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": { "type": "string" },
+                  "columns": { "type": "array", "items": { "type": "string" } }
+                }
+              }
+            }
+          }
+        },
+        "responses": { "200": { "description": "Updated", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Board" } } } } }
+      },
+      "delete": {
+        "summary": "Delete board",
+        "parameters": [ { "$ref": "#/components/parameters/BoardIdParam" } ],
+        "responses": { "200": { "description": "Deleted" } }
+      }
+    },
+
+    "/api/boards/{id}/columns": {
+      "post": {
+        "summary": "Create column in board",
+        "parameters": [ { "$ref": "#/components/parameters/BoardIdParam" } ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": { "type": "string" },
+                  "order": { "type": "integer" }
+                },
+                "required": ["name"]
+              }
+            }
+          }
+        },
+        "responses": { "201": { "description": "Created", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Column" } } } } }
+      }
+    },
+
+    "/api/columns/{id}": {
+      "put": {
+        "summary": "Update column",
+        "parameters": [ { "$ref": "#/components/parameters/ColumnIdParam" } ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": { "type": "string" },
+                  "order": { "type": "integer" }
+                }
+              }
+            }
+          }
+        },
+        "responses": { "200": { "description": "Updated", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Column" } } } } }
+      },
+      "delete": {
+        "summary": "Delete column",
+        "parameters": [ { "$ref": "#/components/parameters/ColumnIdParam" } ],
+        "responses": { "200": { "description": "Deleted" } }
+      }
+    },
+
+    "/api/boards/{id}/tasks": {
+      "get": {
+        "summary": "List tasks in board",
+        "parameters": [ { "$ref": "#/components/parameters/BoardIdParam" }, { "$ref": "#/components/parameters/StatusQuery" } ],
+        "responses": {
+          "200": {
+            "description": "Tasks",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "boardId": { "type": "string" },
+                    "tasks": { "type": "array", "items": { "$ref": "#/components/schemas/Task" } }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+
+    "/api/tasks": {
+      "post": {
+        "summary": "Create task",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "boardId": { "type": "string" },
+                  "columnId": { "type": "string" },
+                  "status": { "type": "string" },
+                  "title": { "type": "string" },
+                  "content": { "type": "string" },
+                  "priority": { "$ref": "#/components/schemas/Priority" }
+                },
+                "required": ["boardId", "title"]
+              }
+            }
+          }
+        },
+        "responses": { "201": { "description": "Created", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Task" } } } } }
+      }
+    },
+
+    "/api/tasks/{id}": {
+      "put": {
+        "summary": "Update task",
+        "parameters": [ { "$ref": "#/components/parameters/TaskIdParam" } ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "title": { "type": "string" },
+                  "content": { "type": "string" },
+                  "priority": { "$ref": "#/components/schemas/Priority" },
+                  "columnId": { "type": "string" },
+                  "status": { "type": "string" },
+                  "order": { "type": "integer" }
+                }
+              }
+            }
+          }
+        },
+        "responses": { "200": { "description": "Updated", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Task" } } } } }
+      },
+      "delete": {
+        "summary": "Delete task",
+        "parameters": [ { "$ref": "#/components/parameters/TaskIdParam" } ],
+        "responses": { "200": { "description": "Deleted" } }
+      }
+    },
+
+    "/api/tasks/{id}/move": {
+      "patch": {
+        "summary": "Move task to another column",
+        "parameters": [ { "$ref": "#/components/parameters/TaskIdParam" } ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "fromColumnId": { "type": "string" },
+                  "toColumnId": { "type": "string" },
+                  "newOrder": { "type": "integer" }
+                },
+                "required": ["fromColumnId", "toColumnId", "newOrder"]
+              }
+            }
+          }
+        },
+        "responses": { "200": { "description": "Moved" } }
+      }
+    }
+  }
+}
